@@ -4,6 +4,7 @@ from __future__ import annotations
 import threading
 from typing import Any, Optional
 
+from display.overlay import get_overlay_manager
 from display.renderer import WIDTH, draw_hline
 from modules.base import BaseModule
 from modules.home.clock import CLOCK_H, render_clock
@@ -117,7 +118,10 @@ class HomeModule(BaseModule):
         with self._lock:
             widgets = dict(self._widgets)
 
+        overlay = get_overlay_manager()
         for i, (sx, sy, sw, sh) in enumerate(slots):
+            if overlay.render_home_slot(canvas, i, sx, sy, sw, sh):
+                continue
             w = widgets.get(str(i))
             if w is not None:
                 w.render(canvas, sx, sy, sw, sh)

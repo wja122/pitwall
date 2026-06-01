@@ -52,6 +52,7 @@ from PIL import Image, ImageFilter
 _WEB_DIR = Path(__file__).resolve().parent
 
 from display.driver import DisplayDriver, HEIGHT, WIDTH
+from display.overlay import get_overlay_manager
 from modules import registry
 from modules.weather.module import WeatherAlert, WeatherModule
 
@@ -281,12 +282,19 @@ def create_app(
     @app.route('/api/status')
     def api_status() -> Response:
         mod = driver._module
+        layout: Any = None
+        if mod is not None and mod.name == 'home':
+            try:
+                layout = mod.get_status().get('layout')
+            except Exception:
+                layout = None
         return jsonify({
             'mode':       mod.name if mod else 'none',
             'fps':        round(driver.frame_buffer.fps, 1),
             'stub':       driver.is_stub,
             'power':      driver._power,
             'brightness': driver._brightness,
+            'layout':     layout,
         })
 
     @app.route('/api/system')
@@ -397,6 +405,62 @@ def create_app(
                 config[k] = v
         _save_config(config, config_path)
         return jsonify({'saved': True})
+
+    # ------------------------------------------------------------------
+    # Notifications (agent-driven overlays)
+    # ------------------------------------------------------------------
+
+    @app.route('/api/notify', methods=['POST'])
+    def api_notify_create() -> Response:
+        data  = request.get_json(force=True) or {}
+        style = data.get('style', 'full')
+        if style not in ('full', 'home_slot'):
+            return jsonify({'error': f'invalid style: {style}'}), 400
+
+        title = (data.get('title') or '').strip()
+        body  = (data.get('body')  or '').strip()
+        if not title and not body:
+            return jsonify({'error': 'must provide title or body'}), 400
+
+        slot: Any = None
+        if style == 'home_slot':
+            try:
+                slot = int(data.get('slot', 0))
+            except (TypeError, ValueError):
+                return jsonify({'error': 'invalid slot'}), 400
+            if slot not in (0, 1):
+                return jsonify({'error': 'slot must be 0 or 1'}), 400
+
+        ttl = data.get('ttl_seconds')
+        try:
+            ttl_val = float(ttl) if ttl is not None else None
+        except (TypeError, ValueError):
+            return jsonify({'error': 'invalid ttl_seconds'}), 400
+
+        item = get_overlay_manager().add(
+            style=style,
+            title=title,
+            body=body,
+            bg_color=data.get('bg_color'),
+            fg_color=data.get('fg_color'),
+            ttl_seconds=ttl_val,
+            slot=slot,
+        )
+        return jsonify(item.to_dict()), 201
+
+    @app.route('/api/notify', methods=['GET'])
+    def api_notify_list() -> Response:
+        return jsonify([n.to_dict() for n in get_overlay_manager().list()])
+
+    @app.route('/api/notify', methods=['DELETE'])
+    def api_notify_clear() -> Response:
+        return jsonify({'cleared': get_overlay_manager().clear()})
+
+    @app.route('/api/notify/<nid>', methods=['DELETE'])
+    def api_notify_delete(nid: str) -> Response:
+        if get_overlay_manager().remove(nid):
+            return jsonify({'deleted': nid})
+        return jsonify({'error': 'not found'}), 404
 
     # ------------------------------------------------------------------
     # Debug

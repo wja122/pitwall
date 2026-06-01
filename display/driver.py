@@ -11,6 +11,7 @@ import time
 from typing import TYPE_CHECKING, Any, Optional
 
 from display.buffer import FrameBuffer
+from display.overlay import get_overlay_manager
 
 if TYPE_CHECKING:
     from modules.base import BaseModule
@@ -95,6 +96,7 @@ class DisplayDriver:
         self._is_stub: bool = not _HAS_RGBMATRIX
 
         self.frame_buffer = FrameBuffer(WIDTH, HEIGHT)
+        self._overlay = get_overlay_manager()
 
         if _HAS_RGBMATRIX:
             self._matrix: Any = self._create_real_matrix()
@@ -184,11 +186,16 @@ class DisplayDriver:
 
             self._canvas.Fill(0, 0, 0)
 
-            if module is not None and self._power:
+            if self._power:
+                if module is not None:
+                    try:
+                        module.render(self._canvas)
+                    except Exception as exc:
+                        print(f"[display] render error in {module.name!r}: {exc}")
                 try:
-                    module.render(self._canvas)
+                    self._overlay.render_full(self._canvas)
                 except Exception as exc:
-                    print(f"[display] render error in {module.name!r}: {exc}")
+                    print(f"[display] overlay render error: {exc}")
 
             self._canvas = self._matrix.SwapOnVSync(self._canvas)
 
