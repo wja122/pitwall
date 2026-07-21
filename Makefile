@@ -17,12 +17,20 @@ all: $(BINARY)
 # needs to be arm64 for a cross build and host-arch for a native one.
 $(BINARY): LIB_CC  := aarch64-linux-gnu-gcc
 $(BINARY): LIB_CXX := aarch64-linux-gnu-g++
+# Statically linked: the cross-compiler's glibc (whatever the dev machine
+# ships) is almost always newer than the Pi's, so a dynamically-linked binary
+# built here fails on the Pi with "GLIBC_2.NN not found". Static linking
+# bakes in the glibc it was built against instead of depending on the Pi's.
+# -tags netgo forces Go's pure-Go DNS resolver instead of cgo's getaddrinfo —
+# needed because glibc NSS modules are dlopen'd even from "static" binaries
+# and would silently break hostname lookups once modules start making
+# network calls (weather, F1 APIs).
 $(BINARY): $(CLIB)
 	CGO_ENABLED=1 \
 	GOARCH=arm64 \
 	GOOS=linux \
 	CC=aarch64-linux-gnu-gcc \
-	go build -o $(BINARY) ./cmd/pitwall
+	go build -tags netgo -ldflags '-linkmode external -extldflags "-static"' -o $(BINARY) ./cmd/pitwall
 
 # Build natively on the Pi (run this if building directly on hardware):
 native: LIB_CC  := cc
