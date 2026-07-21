@@ -1,17 +1,22 @@
-PI      ?= pitwall.local          # override with PI=192.168.x.x
-PI_USER ?= pi
-PI_DIR  ?= /home/pi
+PI      ?= 10.0.1.127       # override with PI=192.168.x.x
+PI_USER ?= pitwall
+PI_DIR  ?= /home/pitwall
 
 BINARY   := pitwall
 CLIB_DIR := vendor/rpi-rgb-led-matrix
 CLIB     := $(CLIB_DIR)/lib/librgbmatrix.a
 
-.PHONY: all native stub deploy clean
+.PHONY: all native stub deploy clean clean-clib
 
 all: $(BINARY)
 
 # Cross-compile for Pi (requires gcc-aarch64-linux-gnu):
 #   sudo apt install gcc-aarch64-linux-gnu
+# Target-specific vars below make sure $(CLIB) is (re)built with the matching
+# compiler for whichever of these two targets pulled it in — the C library
+# needs to be arm64 for a cross build and host-arch for a native one.
+$(BINARY): LIB_CC  := aarch64-linux-gnu-gcc
+$(BINARY): LIB_CXX := aarch64-linux-gnu-g++
 $(BINARY): $(CLIB)
 	CGO_ENABLED=1 \
 	GOARCH=arm64 \
@@ -20,12 +25,20 @@ $(BINARY): $(CLIB)
 	go build -o $(BINARY) ./cmd/pitwall
 
 # Build natively on the Pi (run this if building directly on hardware):
+native: LIB_CC  := cc
+native: LIB_CXX := g++
 native: $(CLIB)
 	CGO_ENABLED=1 go build -o $(BINARY) ./cmd/pitwall
 
-# Build the C library from the vendored submodule.
+# Build the C library from the vendored submodule. NOTE: $(CLIB) is a single
+# file path shared by both the cross and native targets — if you switch from
+# one to the other on the same checkout, run `make clean-clib` first, or
+# make(1) will happily link the wrong-architecture .a it finds on disk.
 $(CLIB):
-	$(MAKE) -C $(CLIB_DIR)/lib
+	$(MAKE) -C $(CLIB_DIR)/lib CC=$(LIB_CC) CXX=$(LIB_CXX)
+
+clean-clib:
+	$(MAKE) -C $(CLIB_DIR)/lib clean
 
 # Local preview build (no hardware, no cross-compiler needed):
 #   make stub   →  http://localhost:7500/ for live preview
