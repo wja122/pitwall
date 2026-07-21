@@ -18,3 +18,8 @@ CLAUDE.md
 HARDWARE.md
 .claude
 
+# Go build artifacts
+/pitwall
+/pitwall-stub
+/pitwall-arm64
+
