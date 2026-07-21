@@ -71,6 +71,25 @@ func (m *Matrix) Set(x, y int, c color.Color) {
 	m.pix[i+3] = 255
 }
 
+// SetBrightness is a no-op in stub mode — matching display/driver.py, which
+// only applies brightness when real rgbmatrix hardware is present.
+func (m *Matrix) SetBrightness(_ int) {}
+
+// rawRGB packs the accumulated RGBA buffer into RGB bytes for the
+// FrameBuffer/web preview. Like Set and Render, only ever called from the
+// display goroutine, so — consistent with the rest of this type — it needs
+// no lock of its own; m.mu here guards only m.last, read from the HTTP
+// preview-stream goroutine.
+func (m *Matrix) rawRGB() []byte {
+	out := make([]byte, m.w*m.h*3)
+	for i, j := 0, 0; i < len(m.pix); i, j = i+4, j+3 {
+		out[j] = m.pix[i]
+		out[j+1] = m.pix[i+1]
+		out[j+2] = m.pix[i+2]
+	}
+	return out
+}
+
 // Render encodes the current buffer as JPEG (4× scaled) for the preview stream.
 func (m *Matrix) Render() error {
 	src := &image.RGBA{

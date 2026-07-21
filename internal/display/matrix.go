@@ -89,6 +89,19 @@ func (m *Matrix) Close() {
 	C.led_matrix_delete(m.m)
 }
 
+// SetBrightness updates panel brightness (0-100) at runtime.
+func (m *Matrix) SetBrightness(brightness int) {
+	C.led_matrix_set_brightness(m.m, C.uint8_t(brightness))
+}
+
+// rawRGB returns raw RGB bytes for the FrameBuffer/web preview. Real hardware
+// can't be read back, so — same documented limitation as display/driver.py —
+// this always returns a zeroed frame; the web preview stays dark for real
+// hardware until a software mirror is worth the cost of maintaining one.
+func (m *Matrix) rawRGB() []byte {
+	return make([]byte, m.w*m.h*3)
+}
+
 // ── draw.Image interface ──────────────────────────────────────────────────────
 
 func (m *Matrix) Bounds() image.Rectangle { return image.Rect(0, 0, m.w, m.h) }
