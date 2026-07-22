@@ -63,6 +63,22 @@ func (m *Matrix) Bounds() image.Rectangle { return image.Rect(0, 0, m.w, m.h) }
 func (m *Matrix) ColorModel() color.Model { return color.RGBAModel }
 func (m *Matrix) At(_, _ int) color.Color { return color.Black }
 
+// Clear and SubFill mirror the real build's batch fast paths (see
+// matrix.go) so stub-mode behavior matches exactly — no perf need here
+// (there's no CGo call to save), just interface parity.
+
+func (m *Matrix) Clear() {
+	m.SubFill(0, 0, m.w, m.h, color.RGBA{0, 0, 0, 255})
+}
+
+func (m *Matrix) SubFill(x, y, w, h int, c color.Color) {
+	for py := y; py < y+h; py++ {
+		for px := x; px < x+w; px++ {
+			m.Set(px, py, c)
+		}
+	}
+}
+
 func (m *Matrix) Set(x, y int, c color.Color) {
 	if x < 0 || x >= m.w || y < 0 || y >= m.h {
 		return

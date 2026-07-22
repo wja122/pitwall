@@ -12,8 +12,21 @@ const (
 	Height = 192
 )
 
+// clearer and subFiller are optionally implemented by draw.Image values
+// (Matrix, both real and stub) to batch a whole-canvas clear or rectangle
+// fill into a single call instead of looping Set() per pixel. See the
+// "Batch fast paths" comment in matrix.go for why this matters.
+type clearer interface{ Clear() }
+type subFiller interface {
+	SubFill(x, y, w, h int, c color.Color)
+}
+
 // ClearCanvas fills the entire canvas with black.
 func ClearCanvas(img draw.Image) {
+	if c, ok := img.(clearer); ok {
+		c.Clear()
+		return
+	}
 	black := color.RGBA{0, 0, 0, 255}
 	for y := 0; y < Height; y++ {
 		for x := 0; x < Width; x++ {

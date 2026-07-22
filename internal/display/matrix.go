@@ -39,9 +39,10 @@ type MatrixConfig struct {
 // Matrix wraps the hzeller C LED matrix with an offscreen (double-buffer) canvas.
 // It implements draw.Image so it can be passed directly to all draw helpers.
 type Matrix struct {
-	m      *C.struct_RGBLedMatrix
-	canvas *C.struct_LedCanvas
-	w, h   int
+	m         *C.struct_RGBLedMatrix
+	canvas    *C.struct_LedCanvas
+	w, h      int
+	zeroFrame []byte // pre-zeroed, reused by rawRGB — see its comment
 }
 
 // NewMatrix creates and initialises the LED matrix with the given config.
@@ -79,7 +80,7 @@ func NewMatrix(cfg MatrixConfig) (*Matrix, error) {
 	var cw, ch C.int
 	C.led_canvas_get_size(offscreen, &cw, &ch)
 
-	return &Matrix{m: m, canvas: offscreen, w: int(cw), h: int(ch)}, nil
+	return &Matrix{m: m, canvas: offscreen, w: int(cw), h: int(ch), zeroFrame: make([]byte, int(cw)*int(ch)*3)}, nil
 }
 
 // Render pushes the offscreen canvas to the display (vsync swap).
@@ -102,8 +103,11 @@ func (m *Matrix) SetBrightness(brightness int) {
 // can't be read back, so — same documented limitation as display/driver.py —
 // this always returns a zeroed frame; the web preview stays dark for real
 // hardware until a software mirror is worth the cost of maintaining one.
+// The zeroed slice is preallocated once and reused (it's never mutated by
+// any caller — FrameBuffer.Update only ever reads it) rather than
+// allocating and immediately discarding 73KB every single frame at 25fps.
 func (m *Matrix) rawRGB() []byte {
-	return make([]byte, m.w*m.h*3)
+	return m.zeroFrame
 }
 
 // ── draw.Image interface ──────────────────────────────────────────────────────
@@ -115,5 +119,34 @@ func (m *Matrix) At(x, y int) color.Color { return color.Black } // no hardware 
 func (m *Matrix) Set(x, y int, c color.Color) {
 	r, g, b, _ := c.RGBA()
 	C.led_canvas_set_pixel(m.canvas, C.int(x), C.int(y),
+		C.uint8_t(r>>8), C.uint8_t(g>>8), C.uint8_t(b>>8))
+}
+
+// ── Batch fast paths ─────────────────────────────────────────────────────────
+//
+// ClearCanvas/FillRect in draw.go and font.go opportunistically use these
+// (via the clearer/subFiller interfaces) instead of looping Set() per pixel.
+// Every solid fill — the flag bar, header backgrounds, sector bars, penalty
+// boxes, full-screen overlay takeovers — was previously one CGo call per
+// pixel; a single 128×192 full-canvas fill alone was 24,576 individual CGo
+// crossings. That's real, constant CPU (and heat) load on every frame at
+// 25fps, and sustained heat on a Pi4 with no active cooling is exactly what
+// triggers thermal throttling — a very plausible cause of "smooth at first,
+// jerky after running a while."
+//
+// clipCanvas (internal/modules/f1timing) deliberately does NOT implement
+// these — it needs each pixel's Y-clipped individually, so it falls through
+// to the safe per-pixel path automatically (a batch subfill would ignore
+// the clip and bleed into the static zone).
+
+// Clear fills the entire canvas with black in one CGo call.
+func (m *Matrix) Clear() {
+	C.led_canvas_clear(m.canvas)
+}
+
+// SubFill fills a rectangle with a solid color in one CGo call.
+func (m *Matrix) SubFill(x, y, w, h int, c color.Color) {
+	r, g, b, _ := c.RGBA()
+	C.led_canvas_subfill(m.canvas, C.int(x), C.int(y), C.int(w), C.int(h),
 		C.uint8_t(r>>8), C.uint8_t(g>>8), C.uint8_t(b>>8))
 }

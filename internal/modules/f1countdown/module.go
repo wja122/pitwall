@@ -220,7 +220,9 @@ func (m *Module) Render(img draw.Image) {
 	switch {
 	case totalSecs >= 86400:
 		days := totalSecs / 86400
-		renderDays(img, race, sess, col, days, localDt)
+		hh := (totalSecs % 86400) / 3600
+		mm := (totalSecs % 3600) / 60
+		renderDays(img, race, sess, col, days, hh, mm, localDt)
 	case totalSecs >= 3600:
 		h := totalSecs / 3600
 		mm := (totalSecs % 3600) / 60
@@ -233,13 +235,14 @@ func (m *Module) Render(img draw.Image) {
 	}
 }
 
-func renderDays(img draw.Image, race, sess string, col color.RGBA, days int, localDt time.Time) {
+func renderDays(img draw.Image, race, sess string, col color.RGBA, days, hh, mm int, localDt time.Time) {
 	display.DrawF35Centered(img, display.Width/2, dhRaceY, 1, race, color.RGBA{180, 180, 180, 255})
 	display.DrawHLine(img, 0, dhSep1Y, display.Width, color.RGBA{40, 40, 40, 255})
 	display.DrawF35Centered(img, display.Width/2, dhSessY, 1, "-- "+sess+" --", col)
 	display.DrawHLine(img, 0, dhSep2Y, display.Width, color.RGBA{40, 40, 40, 255})
 	display.DrawF57Centered(img, display.Width/2, dhDaysY, 4, fmt.Sprintf("%d", days), color.RGBA{255, 255, 255, 255})
 	display.DrawF35Centered(img, display.Width/2, dhDlblY, 1, "DAYS", color.RGBA{70, 70, 70, 255})
+	display.DrawF35Centered(img, display.Width/2, dhDlblY+9, 1, fmt.Sprintf("%dH %02dM REMAINING", hh, mm), color.RGBA{55, 55, 55, 255})
 	display.DrawHLine(img, 0, dhSep3Y, display.Width, color.RGBA{40, 40, 40, 255})
 	display.DrawF35Centered(img, display.Width/2, dhDateY, 1, strings.ToUpper(localDt.Format("Mon 02 Jan")), color.RGBA{80, 80, 80, 255})
 	display.DrawF35Centered(img, display.Width/2, dhTimeY, 1, localDt.Format("3:04 PM MST"), color.RGBA{70, 70, 70, 255})

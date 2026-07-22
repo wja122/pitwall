@@ -211,6 +211,13 @@ func SetPixel(img draw.Image, x, y int, c color.RGBA) {
 func FillRect(img draw.Image, r image.Rectangle, c color.RGBA) {
 	b := img.Bounds()
 	r = r.Intersect(b)
+	if r.Empty() {
+		return
+	}
+	if sf, ok := img.(subFiller); ok {
+		sf.SubFill(r.Min.X, r.Min.Y, r.Dx(), r.Dy(), c)
+		return
+	}
 	for y := r.Min.Y; y < r.Max.Y; y++ {
 		for x := r.Min.X; x < r.Max.X; x++ {
 			img.Set(x, y, c)
