@@ -405,6 +405,7 @@ body {
 
 .btn-save:hover  { border-color: var(--text-3); color: var(--text); }
 .btn-save.saved  { border-color: var(--green);  color: var(--green); }
+.btn-save.error  { border-color: var(--accent); color: var(--accent); }
 
 /* ── Network section ─────────────────────────────────────────────────── */
 

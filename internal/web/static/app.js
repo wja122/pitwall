@@ -263,7 +263,21 @@ function renderModuleConfigForm(name, cfg) {
       else if (typeof orig === 'number')      data[key] = Number.isInteger(orig) ? parseInt(el.value) : parseFloat(el.value);
       else                                    data[key] = el.value;
     });
-    await apiPost('/api/module/' + name + '/config', data);
+    const result = await apiPost('/api/module/' + name + '/config', data);
+    if (!result) {
+      flashError(btn);
+      return;
+    }
+    // Re-fetch (without touching the DOM) rather than trusting the POST
+    // response alone — if persistence silently failed server-side, this
+    // catches the reverted value right away instead of only on next reload.
+    const fresh = await apiFetch('/api/module/' + name + '/config');
+    const mismatch = fresh && Object.keys(data).some(k => JSON.stringify(fresh[k]) !== JSON.stringify(data[k]));
+    if (mismatch) {
+      console.warn('config save did not persist', { sent: data, readBack: fresh });
+      flashError(btn);
+      return;
+    }
     flashSaved(btn);
   });
 
@@ -343,7 +357,18 @@ function renderGlobalConfigForm(cfg) {
       else if (f.type === 'int') data[f.key] = parseInt(el.value);
       else data[f.key] = el.value;
     });
-    await apiPost('/api/config', data);
+    const result = await apiPost('/api/config', data);
+    if (!result) {
+      flashError(btn);
+      return;
+    }
+    const fresh = await apiFetch('/api/config');
+    const mismatch = fresh && Object.keys(data).some(k => JSON.stringify(fresh[k]) !== JSON.stringify(data[k]));
+    if (mismatch) {
+      console.warn('config save did not persist', { sent: data, readBack: fresh });
+      flashError(btn);
+      return;
+    }
     flashSaved(btn);
   });
 
@@ -460,6 +485,15 @@ function flashSaved(btn) {
     btn.classList.remove('saved');
     btn.textContent = 'SAVE';
   }, 2000);
+}
+
+function flashError(btn) {
+  btn.classList.add('error');
+  btn.textContent = 'SAVE FAILED';
+  setTimeout(() => {
+    btn.classList.remove('error');
+    btn.textContent = 'SAVE';
+  }, 3000);
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────
