@@ -31,7 +31,7 @@ type Data struct {
 // config.example.json's "modules" object.
 type ModulesConfig struct {
 	Home        HomeConfig        `json:"home"`
-	F1Timing    FPSOnlyConfig     `json:"f1_timing"`
+	F1Timing    F1TimingConfig    `json:"f1_timing"`
 	F1Countdown F1CountdownConfig `json:"f1_countdown"`
 	F1Standings FPSOnlyConfig     `json:"f1_standings"`
 	Clock       ClockConfig       `json:"clock"`
@@ -52,6 +52,19 @@ type HomeConfig struct {
 // (f1_timing, f1_standings).
 type FPSOnlyConfig struct {
 	FPS int `json:"fps"`
+}
+
+// F1TimingConfig is modules.f1_timing in config.example.json. Host and Port
+// aren't in the template — Host gets injected from multiviewer_host at
+// activation time when absent (see web/server.go's injectedModuleConfig),
+// Port defaults to 10101 in the module itself. `omitempty` on both is safe
+// here (unlike F1CountdownConfig's ShowAllSessions): "" and 0 are never
+// meaningful explicit values for a hostname/port, so there's no ambiguity
+// between "unset" and "explicitly zero" to lose.
+type F1TimingConfig struct {
+	FPS  int    `json:"fps"`
+	Host string `json:"host,omitempty"`
+	Port int    `json:"port,omitempty"`
 }
 
 // F1CountdownConfig is modules.f1_countdown in config.example.json.
