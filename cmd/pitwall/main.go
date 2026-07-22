@@ -17,6 +17,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"pitwall/internal/config"
 	"pitwall/internal/display"
@@ -59,6 +60,7 @@ func main() {
 	}
 
 	drv.Start()
+	go notifySplashHandoff()
 
 	srv := web.New(drv, cfg)
 
@@ -75,6 +77,21 @@ func main() {
 	if err := srv.Run(":5000"); err != nil && err != http.ErrServerClosed {
 		log.Fatalf("web server: %v", err)
 	}
+}
+
+// notifySplashHandoff tells the startup/ splash binary (if it's running)
+// that the real app has taken over the display — see startup/server.go's
+// POST /handoff. Best-effort: the splash binary is only present during a
+// real boot sequence (systemd starts it first), not on dev machines or
+// manual test runs, so a failure here just means there was nothing to
+// hand off from, not an error worth logging.
+func notifySplashHandoff() {
+	client := http.Client{Timeout: 2 * time.Second}
+	resp, err := client.Post("http://localhost:7474/handoff", "application/json", nil)
+	if err != nil {
+		return
+	}
+	resp.Body.Close()
 }
 
 // moduleFor constructs the named module with its config-injected settings,

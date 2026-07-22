@@ -1,8 +1,8 @@
 package main
 
 /*
-#cgo CFLAGS: -I${SRCDIR}/vendor/rpi-rgb-led-matrix/include
-#cgo LDFLAGS: ${SRCDIR}/vendor/rpi-rgb-led-matrix/lib/librgbmatrix.a -lstdc++ -lm
+#cgo CFLAGS: -I${SRCDIR}/../third_party/rpi-rgb-led-matrix/include
+#cgo LDFLAGS: ${SRCDIR}/../third_party/rpi-rgb-led-matrix/lib/librgbmatrix.a -lstdc++ -lm
 #include <led-matrix-c.h>
 #include <stdlib.h>
 */
@@ -51,15 +51,21 @@ func NewMatrix(cfg MatrixConfig) (*Matrix, error) {
 	opts.brightness = C.int(cfg.Brightness)
 	opts.hardware_mapping = hwm
 	opts.pixel_mapper_config = pmc
-	opts.gpio_slowdown = C.int(cfg.GpioSlowdown)
-	opts.no_drop_privs = 1
 	if cfg.DisableHardwarePulsing {
-		opts.disable_hardware_pulsing = 1
+		opts.disable_hardware_pulsing = C.bool(true)
 	}
 
-	m := C.led_matrix_create_from_options(&opts, nil, nil)
+	// gpio_slowdown and privilege-dropping live on the separate runtime
+	// options struct, not RGBLedMatrixOptions (matches the same fix in
+	// internal/display/matrix.go — this file never actually got built
+	// against the real vendored header before now).
+	rtOpts := C.struct_RGBLedRuntimeOptions{}
+	rtOpts.gpio_slowdown = C.int(cfg.GpioSlowdown)
+	rtOpts.drop_privileges = 0
+
+	m := C.led_matrix_create_from_options_and_rt_options(&opts, &rtOpts)
 	if m == nil {
-		return nil, fmt.Errorf("led_matrix_create_from_options returned nil — check hardware and root")
+		return nil, fmt.Errorf("led_matrix_create_from_options_and_rt_options returned nil — check hardware and root")
 	}
 
 	offscreen := C.led_matrix_create_offscreen_canvas(m)
