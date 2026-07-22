@@ -3,7 +3,7 @@ PI_USER ?= pitwall
 PI_DIR  ?= /home/pitwall
 
 BINARY   := pitwall
-CLIB_DIR := vendor/rpi-rgb-led-matrix
+CLIB_DIR := third_party/rpi-rgb-led-matrix
 CLIB     := $(CLIB_DIR)/lib/librgbmatrix.a
 
 .PHONY: all native stub deploy clean clean-clib

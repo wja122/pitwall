@@ -5,8 +5,8 @@
 package display
 
 /*
-#cgo CFLAGS: -I${SRCDIR}/../../vendor/rpi-rgb-led-matrix/include
-#cgo LDFLAGS: ${SRCDIR}/../../vendor/rpi-rgb-led-matrix/lib/librgbmatrix.a -lstdc++ -lm
+#cgo CFLAGS: -I${SRCDIR}/../../third_party/rpi-rgb-led-matrix/include
+#cgo LDFLAGS: ${SRCDIR}/../../third_party/rpi-rgb-led-matrix/lib/librgbmatrix.a -lstdc++ -lm
 #include <led-matrix-c.h>
 #include <stdlib.h>
 */
@@ -18,6 +18,10 @@ import (
 	"image/color"
 	"unsafe"
 )
+
+// IsStub reports whether this build is the software fallback (no real
+// hardware). This build is the real thing.
+const IsStub = false
 
 // MatrixConfig mirrors only the rgbmatrix options Pitwall cares about.
 type MatrixConfig struct {

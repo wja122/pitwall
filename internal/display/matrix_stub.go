@@ -13,6 +13,10 @@ import (
 	"time"
 )
 
+// IsStub reports whether this build is the software fallback (no real
+// hardware). This build is the stub.
+const IsStub = true
+
 // StubPreviewAddr is the address the software-fallback preview server listens on.
 const StubPreviewAddr = ":7500"
 

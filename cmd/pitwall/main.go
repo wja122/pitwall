@@ -1,20 +1,29 @@
 // Command pitwall is the Go port of the Pitwall display system.
 //
-// This is Step 3 of the port (see GO_PORT.md): config, the display driver,
-// and the frame buffer are wired up. No real modules exist yet (that's
-// Steps 7+), so main.go activates a trivial placeholder module — just
-// enough to exercise Driver.SetModule end to end and keep something on the
-// panel while the rest of the module system gets built out.
+// This is Step 5 of the port (see GO_PORT.md): the module registry and web
+// admin panel come online. main.go now mirrors main.py's normal-startup
+// path — load config, activate config.active_module (falling back to a
+// blank display if it's not a known module, same as Python), start the
+// display driver, and serve the admin panel on :5000.
+//
+// Provisioning (Step 14) and the E-ink pusher (Step 6) aren't ported yet,
+// so — unlike main.py — there's no provisioning_complete branch here.
 package main
 
 import (
-	"image/color"
-	"image/draw"
+	"encoding/json"
 	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
 
 	"pitwall/internal/config"
 	"pitwall/internal/display"
 	"pitwall/internal/modules"
+	"pitwall/internal/web"
+
+	_ "pitwall/internal/modules/clock"
 )
 
 func main() {
@@ -31,45 +40,92 @@ func main() {
 	if err != nil {
 		log.Fatalf("matrix init: %v", err)
 	}
+
+	activeName := data.ActiveModule
+	if activeName == "" {
+		activeName = "clock"
+	}
+	if m, ok := moduleFor(cfg, activeName); ok {
+		drv.SetModule(m)
+		log.Printf("[main] active module: %s", activeName)
+	} else {
+		log.Printf("[main] no module named %q found — display will be blank", activeName)
+	}
+
 	drv.Start()
-	defer drv.Stop()
 
-	drv.SetModule(&placeholderModule{})
+	srv := web.New(drv, cfg)
 
-	log.Println("pitwall: signs of life — driver running, \"PITWALL\" active")
-	log.Println("Seeing if this is actually updating or not")
-	select {} // block forever; systemd/SSH stop the process to exit
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		<-stop
+		log.Println("[main] shutting down")
+		drv.Stop()
+		os.Exit(0)
+	}()
+
+	log.Println("[main] admin panel at http://localhost:5000")
+	if err := srv.Run(":5000"); err != nil && err != http.ErrServerClosed {
+		log.Fatalf("web server: %v", err)
+	}
 }
 
-// placeholderModule renders "PITWALL" centered at 1 FPS. It stands in for
-// the real modules (clock, f1_timing, ...) arriving in later steps.
-type placeholderModule struct{}
-
-func (p *placeholderModule) Name() string { return "placeholder" }
-func (p *placeholderModule) Description() string {
-	return "Static PITWALL splash while modules are being ported"
+// moduleFor constructs the named module with its config-injected settings,
+// mirroring main.py's _module_cfg.
+func moduleFor(cfg *config.Config, name string) (modules.Module, bool) {
+	if !modules.Exists(name) {
+		return nil, false
+	}
+	return modules.New(name, moduleConfig(cfg.Get(), name))
 }
-func (p *placeholderModule) DefaultFPS() int                        { return 1 }
-func (p *placeholderModule) Start()                                 {}
-func (p *placeholderModule) Stop()                                  {}
-func (p *placeholderModule) GetConfig() map[string]any              { return map[string]any{} }
-func (p *placeholderModule) SetConfig(map[string]any)               {}
-func (p *placeholderModule) GetStatus() map[string]any              { return map[string]any{} }
-func (p *placeholderModule) SetupFields() []modules.FieldDescriptor { return nil }
 
-func (p *placeholderModule) Render(img draw.Image) {
-	const text = "PITWALL"
-	const scale = 3
-	white := color.RGBA{235, 235, 235, 255}
+// moduleConfig mirrors main.py's _module_cfg: the module's own config
+// sub-tree, plus multiviewer_host injected for f1_timing.
+func moduleConfig(data config.Data, name string) map[string]any {
+	var raw any
+	switch name {
+	case "f1_timing":
+		raw = data.Modules.F1Timing
+	case "f1_countdown":
+		raw = data.Modules.F1Countdown
+	case "f1_standings":
+		raw = data.Modules.F1Standings
+	case "clock":
+		raw = data.Modules.Clock
+	case "weather":
+		raw = data.Modules.Weather
+	case "nfl":
+		raw = data.Modules.NFL
+	case "home":
+		raw = data.Modules.Home
+	default:
+		raw = map[string]any{}
+	}
 
-	tw := display.TextWidth57(text, scale)
-	x := (display.Width - tw) / 2
-	y := (display.Height - 7*scale) / 2
+	m := toMap(raw)
+	if m == nil {
+		m = map[string]any{}
+	}
+	if name == "f1_timing" {
+		if _, ok := m["host"]; !ok {
+			host := data.MultiviewerHost
+			if host == "" {
+				host = "localhost"
+			}
+			m["host"] = host
+		}
+	}
+	return m
+}
 
-	tw2 := display.TextWidth57("testing a second line", 5)
-	x2 := (display.Width - tw2) / 4
-	y2 := (display.Height - 7) / 4
-
-	display.DrawF57(img, x, y, scale, text, white, display.Width+1)
-	display.DrawF57(img, x2, y2, 7, "testing a second line", white, display.Width+2)
+// toMap converts a typed struct to a generic map via a JSON round-trip.
+func toMap(v any) map[string]any {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return nil
+	}
+	var m map[string]any
+	_ = json.Unmarshal(b, &m)
+	return m
 }

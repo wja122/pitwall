@@ -131,6 +131,27 @@ func (d *Driver) setFPS(fps float64) {
 // FrameBuffer exposes the captured-frame buffer for the web preview/status endpoints.
 func (d *Driver) FrameBuffer() *FrameBuffer { return d.frameBuffer }
 
+// ActiveModule returns the currently active module, or nil if none is set.
+func (d *Driver) ActiveModule() modules.Module {
+	d.moduleMu.Lock()
+	defer d.moduleMu.Unlock()
+	return d.module
+}
+
+// Brightness returns the current brightness (0-100).
+func (d *Driver) Brightness() int {
+	d.stateMu.RLock()
+	defer d.stateMu.RUnlock()
+	return d.brightness
+}
+
+// Power reports whether rendering is currently on.
+func (d *Driver) Power() bool {
+	d.stateMu.RLock()
+	defer d.stateMu.RUnlock()
+	return d.power
+}
+
 func (d *Driver) run() {
 	defer close(d.doneCh)
 
