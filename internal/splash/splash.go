@@ -84,6 +84,12 @@ var (
 	Duration = sweepStart + sweepDur
 )
 
+// SettleHold is how much longer to hold the settled screen (post-reveal,
+// pre-handoff) before main.go swaps in the real module — so the intro
+// visibly finishes and settles for a beat rather than cutting straight from
+// the reveal sweep to the real display the instant it's ready.
+const SettleHold = 1 * time.Second
+
 // Module renders the boot splash. It carries no user-configurable state and
 // is never registered with the module registry (it's not user-selectable) —
 // main.go constructs and drives it directly via display.Driver.SetModule.

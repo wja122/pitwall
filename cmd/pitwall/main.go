@@ -61,17 +61,18 @@ func main() {
 
 	activeName := data.ActiveModule
 	if activeName == "" {
-		activeName = "clock"
+		activeName = "home"
 	}
 	m, ok := moduleFor(cfg, activeName)
 	if !ok {
 		log.Printf("[main] no module named %q found — display will be blank", activeName)
 	}
 
-	// Let the splash intro play out in full before cutting over to it, even
-	// though the real module is usually ready well before this — module
-	// Start() methods only kick off background goroutines, they don't block.
-	if remaining := time.Until(splashStart.Add(splash.Duration)); remaining > 0 {
+	// Let the splash intro play out in full, then hold on the settled
+	// screen for a beat, before cutting over — even though the real module
+	// is usually ready well before this — module Start() methods only kick
+	// off background goroutines, they don't block.
+	if remaining := time.Until(splashStart.Add(splash.Duration + splash.SettleHold)); remaining > 0 {
 		time.Sleep(remaining)
 	}
 

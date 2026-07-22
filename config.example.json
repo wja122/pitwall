@@ -4,7 +4,7 @@
   "show_setup_qr": false,
   "wifi_ssid": "",
   "wifi_password": "",
-  "active_module": "clock",
+  "active_module": "home",
   "brightness": 75,
   "gpio_slowdown": 4,
   "eink_port": "/dev/ttyACM0",
