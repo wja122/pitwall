@@ -98,6 +98,13 @@ func DrawVLine(img draw.Image, x, width int, c color.RGBA) {
 	}
 }
 
+// DrawHLine draws a horizontal line of width w starting at (x, y).
+func DrawHLine(img draw.Image, x, y, w int, c color.RGBA) {
+	for dx := 0; dx < w; dx++ {
+		SetPixel(img, x+dx, y, c)
+	}
+}
+
 // ScaleColor multiplies each channel of c by factor, clamping to [0,255].
 func ScaleColor(c color.RGBA, factor float64) color.RGBA {
 	if factor <= 0 {

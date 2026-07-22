@@ -119,6 +119,26 @@ func TextWidth35(s string, scale int) int {
 	return (len([]rune(s))-1)*4*scale + 3*scale
 }
 
+// Glyph metrics — advance (px between characters) and height, at scale 1.
+const (
+	F57Advance = 6
+	F57Height  = 7
+	F35Advance = 4
+	F35Height  = 5
+)
+
+// DrawF57Centered draws text in F57 horizontally centered at cx.
+func DrawF57Centered(img draw.Image, cx, y, scale int, text string, c color.RGBA) {
+	x := cx - TextWidth57(text, scale)/2
+	DrawF57(img, x, y, scale, text, c, Width+1)
+}
+
+// DrawF35Centered draws text in F35 horizontally centered at cx.
+func DrawF35Centered(img draw.Image, cx, y, scale int, text string, c color.RGBA) {
+	x := cx - TextWidth35(text, scale)/2
+	DrawF35(img, x, y, scale, text, c, Width+1)
+}
+
 // DrawF57 renders text using F57 at the given scale.
 // revealX: only draw pixels with x < revealX. Pass a value > display width to draw everything.
 func DrawF57(img draw.Image, x, y, scale int, text string, c color.RGBA, revealX int) {

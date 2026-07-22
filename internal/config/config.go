@@ -54,11 +54,15 @@ type FPSOnlyConfig struct {
 	FPS int `json:"fps"`
 }
 
-// ClockConfig is modules.clock in config.example.json.
+// ClockConfig is modules.clock in config.example.json. ApiKey isn't in
+// config.example.json's template (it's set via the web UI's setup wizard,
+// same as Python — modules/clock/module.py reads config.get('api_key', ”)
+// with no key present by default).
 type ClockConfig struct {
 	FPS      int    `json:"fps"`
 	Location string `json:"location"`
 	Units    string `json:"units"`
+	ApiKey   string `json:"api_key"`
 }
 
 // WeatherConfig is modules.weather in config.example.json.
