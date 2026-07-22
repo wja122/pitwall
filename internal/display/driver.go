@@ -153,10 +153,11 @@ func (d *Driver) run() {
 
 		ClearCanvas(d.matrix)
 
-		if power && m != nil {
-			renderModule(m, d.matrix)
-			// Overlay (full-screen notifications) renders here too, once
-			// the overlay manager lands in Step 4.
+		if power {
+			if m != nil {
+				renderModule(m, d.matrix)
+			}
+			GetOverlayManager().RenderFull(d.matrix)
 		}
 
 		_ = d.matrix.Render()

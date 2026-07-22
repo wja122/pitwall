@@ -37,6 +37,7 @@ func main() {
 	drv.SetModule(&placeholderModule{})
 
 	log.Println("pitwall: signs of life — driver running, \"PITWALL\" active")
+	log.Println("Seeing if this is actually updating or not")
 	select {} // block forever; systemd/SSH stop the process to exit
 }
 
@@ -65,5 +66,10 @@ func (p *placeholderModule) Render(img draw.Image) {
 	x := (display.Width - tw) / 2
 	y := (display.Height - 7*scale) / 2
 
+	tw2 := display.TextWidth57("testing a second line", 5)
+	x2 := (display.Width - tw2) / 4
+	y2 := (display.Height - 7) / 4
+
 	display.DrawF57(img, x, y, scale, text, white, display.Width+1)
+	display.DrawF57(img, x2, y2, 7, "testing a second line", white, display.Width+2)
 }
