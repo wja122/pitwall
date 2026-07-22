@@ -26,6 +26,7 @@ import (
 	_ "pitwall/internal/modules/clock"
 	_ "pitwall/internal/modules/f1countdown"
 	_ "pitwall/internal/modules/f1timing"
+	_ "pitwall/internal/modules/weather"
 )
 
 func main() {

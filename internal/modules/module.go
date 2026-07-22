@@ -45,4 +45,5 @@ type FieldDescriptor struct {
 	Hint        string         `json:"hint,omitempty"`
 	Default     any            `json:"default,omitempty"`
 	Options     []SelectOption `json:"options,omitempty"`
+	Step        string         `json:"step,omitempty"` // HTML number input step, e.g. "any"
 }

@@ -22,6 +22,7 @@ import (
 	"pitwall/internal/config"
 	"pitwall/internal/display"
 	"pitwall/internal/modules"
+	"pitwall/internal/modules/weather"
 )
 
 // previewScale and streamFPS mirror web/app.py's _SCALE / _STREAM_FPS. The
@@ -518,11 +519,26 @@ func registerNotifyRoutes(r *gin.Engine) {
 
 func registerDebugRoutes(r *gin.Engine, drv *display.Driver) {
 	r.POST("/api/debug/alert/:kind", func(c *gin.Context) {
-		// Real behavior (injecting a simulated NWS alert into an active
-		// weather module) lands in GO_PORT.md Step 10 — no weather module
-		// exists yet, so this is always the "not active" response.
-		_ = drv
-		c.JSON(http.StatusBadRequest, gin.H{"error": "weather module not active"})
+		mod, ok := drv.ActiveModule().(*weather.Module)
+		if !ok {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "weather module not active"})
+			return
+		}
+
+		kind := c.Param("kind")
+		if kind == "clear" {
+			mod.SetAlerts(nil)
+			c.JSON(http.StatusOK, gin.H{"injected": "clear"})
+			return
+		}
+
+		alert, ok := weather.DebugAlert(kind)
+		if !ok {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "unknown kind: " + kind})
+			return
+		}
+		mod.SetAlerts([]weather.WeatherAlert{alert})
+		c.JSON(http.StatusOK, gin.H{"injected": kind})
 	})
 }
 
