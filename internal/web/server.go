@@ -7,8 +7,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"html/template"
 	"image"
 	"image/jpeg"
+	"io/fs"
 	"math"
 	"net"
 	"net/http"
@@ -35,10 +37,19 @@ const (
 
 // New builds the Gin engine for the admin panel. drv owns the display
 // goroutine and active module; cfg is the shared, persisted config.
+// Templates and static assets are embedded (see assets.go) so the deployed
+// binary is fully self-contained.
 func New(drv *display.Driver, cfg *config.Config) *gin.Engine {
 	r := gin.Default()
-	r.LoadHTMLGlob("web/templates/*")
-	r.Static("/static", "./web/static")
+
+	tmpl := template.Must(template.ParseFS(templatesFS, "templates/*.html"))
+	r.SetHTMLTemplate(tmpl)
+
+	staticSub, err := fs.Sub(staticFS, "static")
+	if err != nil {
+		panic(err) // embedded at compile time — can only fail if assets.go itself is wrong
+	}
+	r.StaticFS("/static", http.FS(staticSub))
 
 	registerPages(r, drv)
 	registerSetupRoutes(r, drv, cfg)
