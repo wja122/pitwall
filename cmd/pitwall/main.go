@@ -6,6 +6,12 @@
 // blank display if it's not a known module, same as Python), start the
 // display driver, and serve the admin panel on :5000.
 //
+// The startup splash (formerly a separate startup/ binary handed off to
+// over HTTP) now runs in-process: SetModule(splash.New()) plays it while
+// the rest of startup happens, then SetModule(realModule) swaps it out.
+// One binary, one systemd unit — see splash.Duration's doc comment for why
+// the swap waits for the animation to finish rather than cutting it short.
+//
 // Provisioning (Step 14) and the E-ink pusher (Step 6) aren't ported yet,
 // so — unlike main.py — there's no provisioning_complete branch here.
 package main
@@ -22,6 +28,7 @@ import (
 	"pitwall/internal/config"
 	"pitwall/internal/display"
 	"pitwall/internal/modules"
+	"pitwall/internal/splash"
 	"pitwall/internal/web"
 
 	_ "pitwall/internal/modules/clock"
@@ -48,19 +55,30 @@ func main() {
 		log.Fatalf("matrix init: %v", err)
 	}
 
+	splashStart := time.Now()
+	drv.SetModule(splash.New())
+	drv.Start()
+
 	activeName := data.ActiveModule
 	if activeName == "" {
 		activeName = "clock"
 	}
-	if m, ok := moduleFor(cfg, activeName); ok {
-		drv.SetModule(m)
-		log.Printf("[main] active module: %s", activeName)
-	} else {
+	m, ok := moduleFor(cfg, activeName)
+	if !ok {
 		log.Printf("[main] no module named %q found — display will be blank", activeName)
 	}
 
-	drv.Start()
-	go notifySplashHandoff()
+	// Let the splash intro play out in full before cutting over to it, even
+	// though the real module is usually ready well before this — module
+	// Start() methods only kick off background goroutines, they don't block.
+	if remaining := time.Until(splashStart.Add(splash.Duration)); remaining > 0 {
+		time.Sleep(remaining)
+	}
+
+	if ok {
+		drv.SetModule(m)
+		log.Printf("[main] active module: %s", activeName)
+	}
 
 	srv := web.New(drv, cfg)
 
@@ -77,21 +95,6 @@ func main() {
 	if err := srv.Run(":5000"); err != nil && err != http.ErrServerClosed {
 		log.Fatalf("web server: %v", err)
 	}
-}
-
-// notifySplashHandoff tells the startup/ splash binary (if it's running)
-// that the real app has taken over the display — see startup/server.go's
-// POST /handoff. Best-effort: the splash binary is only present during a
-// real boot sequence (systemd starts it first), not on dev machines or
-// manual test runs, so a failure here just means there was nothing to
-// hand off from, not an error worth logging.
-func notifySplashHandoff() {
-	client := http.Client{Timeout: 2 * time.Second}
-	resp, err := client.Post("http://localhost:7474/handoff", "application/json", nil)
-	if err != nil {
-		return
-	}
-	resp.Body.Close()
 }
 
 // moduleFor constructs the named module with its config-injected settings,

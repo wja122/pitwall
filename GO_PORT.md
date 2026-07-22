@@ -27,7 +27,9 @@ Go eliminates this: goroutines run on real OS threads. The render goroutine and 
 | `Makefile` | Cross-compile + native + stub targets, CGo vendor setup |
 | `go.mod` | Module definition |
 
-**These files will be copied into `pitwall/internal/display/`** (matrix, draw, font, stub) rather than shared via a Go workspace. The startup binary stays as its own self-contained module.
+**These files will be copied into `pitwall/internal/display/`** (matrix, draw, font, stub) rather than shared via a Go workspace.
+
+*Update:* the plan below (and the original `startup/` binary) assumed the splash would stay a separate process handed off to over HTTP. That turned out not to be worth the two-binary/two-systemd-unit overhead — the splash animation now lives in `internal/splash` and runs as the first `modules.Module` the main `pitwall` binary activates on its own render loop, swapping to the real active module once both the animation and startup have finished. `startup/` has been removed; every `/handoff`, `/status`, `/reboot` route and the standalone Makefile went with it.
 
 ---
 
