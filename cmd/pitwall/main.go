@@ -26,7 +26,10 @@ import (
 	_ "pitwall/internal/modules/clock"
 	_ "pitwall/internal/modules/f1countdown"
 	_ "pitwall/internal/modules/f1timing"
+	_ "pitwall/internal/modules/home"
 	_ "pitwall/internal/modules/weather"
+	_ "pitwall/internal/widgets/f1countdown"
+	_ "pitwall/internal/widgets/weather"
 )
 
 func main() {
@@ -118,6 +121,14 @@ func moduleConfig(data config.Data, name string) map[string]any {
 			}
 			m["host"] = host
 		}
+	}
+	// main.py's own _module_cfg is missing this (only web/app.py's has it),
+	// meaning "home" as the boot-time active module would start with no
+	// weather_cfg — the weather widget's lat/lon would never get set until
+	// someone re-activates home via the web UI. Unified here rather than
+	// reproduced.
+	if name == "home" {
+		m["weather_cfg"] = toMap(data.Modules.Weather)
 	}
 	return m
 }
