@@ -217,3 +217,10 @@ func FillRect(img draw.Image, r image.Rectangle, c color.RGBA) {
 		}
 	}
 }
+
+// FillRectColor is FillRect taking (x, y, w, h) directly — the shape
+// modules mostly call it in, mirroring Python's fill_rect(canvas, x, y, w,
+// h, r, g, b).
+func FillRectColor(img draw.Image, x, y, w, h int, c color.RGBA) {
+	FillRect(img, image.Rect(x, y, x+w, y+h), c)
+}

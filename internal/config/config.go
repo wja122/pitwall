@@ -30,13 +30,13 @@ type Data struct {
 // ModulesConfig holds each module's own config sub-tree, keyed the same as
 // config.example.json's "modules" object.
 type ModulesConfig struct {
-	Home        HomeConfig    `json:"home"`
-	F1Timing    FPSOnlyConfig `json:"f1_timing"`
-	F1Countdown FPSOnlyConfig `json:"f1_countdown"`
-	F1Standings FPSOnlyConfig `json:"f1_standings"`
-	Clock       ClockConfig   `json:"clock"`
-	Weather     WeatherConfig `json:"weather"`
-	NFL         NFLConfig     `json:"nfl"`
+	Home        HomeConfig        `json:"home"`
+	F1Timing    FPSOnlyConfig     `json:"f1_timing"`
+	F1Countdown F1CountdownConfig `json:"f1_countdown"`
+	F1Standings FPSOnlyConfig     `json:"f1_standings"`
+	Clock       ClockConfig       `json:"clock"`
+	Weather     WeatherConfig     `json:"weather"`
+	NFL         NFLConfig         `json:"nfl"`
 }
 
 // HomeConfig is modules.home in config.example.json.
@@ -49,9 +49,20 @@ type HomeConfig struct {
 }
 
 // FPSOnlyConfig covers modules whose only setting today is fps
-// (f1_timing, f1_countdown, f1_standings).
+// (f1_timing, f1_standings).
 type FPSOnlyConfig struct {
 	FPS int `json:"fps"`
+}
+
+// F1CountdownConfig is modules.f1_countdown in config.example.json.
+// ShowAllSessions is a pointer, not a plain bool, because Python defaults it
+// to True only when the key is *absent* (config.get('show_all_sessions',
+// True)) — an explicit false must survive. A plain bool with `omitempty`
+// can't tell "unset" from "explicitly false" (both marshal to nothing), so
+// nil here means unset/default-true, same as Lat/Lon below.
+type F1CountdownConfig struct {
+	FPS             int   `json:"fps"`
+	ShowAllSessions *bool `json:"show_all_sessions,omitempty"`
 }
 
 // ClockConfig is modules.clock in config.example.json. ApiKey isn't in

@@ -24,6 +24,7 @@ import (
 	"pitwall/internal/web"
 
 	_ "pitwall/internal/modules/clock"
+	_ "pitwall/internal/modules/f1countdown"
 )
 
 func main() {
