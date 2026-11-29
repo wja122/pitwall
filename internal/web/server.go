@@ -7,8 +7,11 @@ import (
 	"html/template"
 	"io"
 	"io/fs"
+	"log"
 	"math"
 	"net/http"
+	"os/exec"
+	"time"
 
 	"pitwall/internal/application"
 	"pitwall/internal/automation"
@@ -20,6 +23,11 @@ import (
 )
 
 func Handler(a *application.App, stub bool) (http.Handler, error) {
+	return handler(a, stub, func() error { return exec.Command("systemctl", "--no-block", "restart", "pitwall.service").Run() })
+}
+
+func handler(a *application.App, stub bool, restart func() error) (http.Handler, error) {
+	instance := time.Now().UnixNano()
 	// Bare function names also parse as Jinja variables, keeping the shared
 	// template source and Python application's presentation unchanged.
 	values := map[string]int{"dw": display.Width, "dh": display.Height, "phys_w": 384, "phys_h": 576, "scale": 5}
@@ -190,6 +198,27 @@ func Handler(a *application.App, stub bool) (http.Handler, error) {
 			return
 		}
 		writeJSON(w, 200, map[string]any{"saved": true})
+	})
+	mux.HandleFunc("GET /api/restart", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, 200, map[string]any{"instance": instance})
+	})
+	mux.HandleFunc("POST /api/config/restart", func(w http.ResponseWriter, r *http.Request) {
+		var patch map[string]json.RawMessage
+		if !readJSON(w, r, &patch) {
+			return
+		}
+		if err := a.Globals(patch); err != nil {
+			mutationError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusAccepted, map[string]any{"instance": instance})
+		// Give the response time to reach the browser before systemd stops us.
+		time.AfterFunc(time.Second, func() {
+			if err := restart(); err != nil {
+				log.Printf("restart failed: %v", err)
+			}
+		})
 	})
 	mux.HandleFunc("GET /api/setup/fields", func(w http.ResponseWriter, r *http.Request) {
 		name, _ := a.Active()

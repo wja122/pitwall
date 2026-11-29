@@ -353,7 +353,7 @@ function renderGlobalConfigForm(cfg) {
     form.appendChild(group);
   });
 
-  const btn = makeBtn('SAVE', async () => {
+  function formData() {
     const data = {};
     FIELDS.forEach(f => {
       const el = document.getElementById('gcfg-' + f.key);
@@ -362,11 +362,37 @@ function renderGlobalConfigForm(cfg) {
       else if (f.type === 'int') data[f.key] = parseInt(el.value);
       else if (f.type !== 'password' || el.value) data[f.key] = el.value;
     });
-    if (await apiPost('/api/config', data)) flashSaved(btn);
+    return data;
+  }
+
+  const btn = makeBtn('SAVE', async () => {
+    if (await apiPost('/api/config', formData())) flashSaved(btn);
     else flashFailed(btn);
+  });
+  const restartBtn = makeBtn('SAVE AND RESTART', async () => {
+    btn.disabled = restartBtn.disabled = true;
+    const result = await apiPost('/api/config/restart', formData());
+    if (!result) {
+      restartBtn.textContent = 'SAVE FAILED';
+      btn.disabled = restartBtn.disabled = false;
+      return;
+    }
+    restartBtn.textContent = 'RESTARTING…';
+    const deadline = Date.now() + 30000;
+    while (Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      const current = await apiFetch('/api/restart');
+      if (current && current.instance !== result.instance) {
+        location.reload();
+        return;
+      }
+    }
+    restartBtn.textContent = 'SAVED — RESTART NOT CONFIRMED';
+    btn.disabled = restartBtn.disabled = false;
   });
 
   form.appendChild(btn);
+  form.appendChild(restartBtn);
   container.appendChild(form);
 }
 

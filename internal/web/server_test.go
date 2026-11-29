@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"pitwall/internal/application"
 	"pitwall/internal/config"
@@ -164,5 +165,36 @@ func TestSaveFailureDoesNotChangeRuntime(t *testing.T) {
 	cfg, _ := a.ModuleConfig("clock")
 	if cfg["location"] != "Pittsburgh, PA" {
 		t.Fatal("failed save changed clock")
+	}
+}
+
+func TestSaveAndRestart(t *testing.T) {
+	a, _, path := testApp(t)
+	restarted := make(chan struct{}, 1)
+	h, err := handler(a, true, func() error { restarted <- struct{}{}; return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	invalid := request(h, "POST", "/api/config/restart", `{"gpio_slowdown":-1}`)
+	if invalid.Code != http.StatusBadRequest {
+		t.Fatalf("invalid: %d %s", invalid.Code, invalid.Body.String())
+	}
+	select {
+	case <-restarted:
+		t.Fatal("restarted after invalid settings")
+	default:
+	}
+	saved := request(h, "POST", "/api/config/restart", `{"gpio_slowdown":7}`)
+	if saved.Code != http.StatusAccepted {
+		t.Fatalf("save: %d %s", saved.Code, saved.Body.String())
+	}
+	reopened, err := config.Open(path, "")
+	if err != nil || reopened.Snapshot().Config().GPIOSlowdown != 7 {
+		t.Fatalf("saved config: %v", err)
+	}
+	select {
+	case <-restarted:
+	case <-time.After(3 * time.Second):
+		t.Fatal("restart was not requested")
 	}
 }
