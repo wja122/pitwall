@@ -1,0 +1,12 @@
+# METABEGIN
+# X-Env-Layer-Name: pitwall-bookworm-base
+# X-Env-Layer-Desc: Bookworm Pi base without a desktop, SSH server, or login user
+# X-Env-Layer-Category: suite
+# X-Env-Layer-Version: 0.0.5
+# X-Env-Layer-Requires: debian-bookworm-arm64-multi,rpi-debian-bookworm,rpi-misc-utils,rpi-essential-base,rpi-misc-skel,systemd-net-min,fake-hwclock
+# METAEND
+---
+# This is the Bookworm minbase dependency set minus rpi-user-credentials and
+# openssh-server. Pitwall runs its matrix, setup, and dashboard services as
+# root; first-boot setup is performed through the local Wi-Fi hotspot/BLE.
+mmdebstrap: {}

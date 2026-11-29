@@ -2,9 +2,21 @@ package main
 
 /*
 #cgo CFLAGS: -I${SRCDIR}/vendor/rpi-rgb-led-matrix/include
-#cgo LDFLAGS: ${SRCDIR}/vendor/rpi-rgb-led-matrix/lib/librgbmatrix.a -lstdc++ -lm
+#cgo LDFLAGS: -lrgbmatrix -lstdc++ -lm -lpthread -lrt
 #include <led-matrix-c.h>
 #include <stdlib.h>
+#include <stdio.h>
+
+// The runtime-options struct treats zero as unspecified. Flags preserve an
+// explicitly configured zero slowdown as well as disabling privilege dropping.
+static struct RGBLedMatrix *pitwall_create(struct RGBLedMatrixOptions *opts, int slowdown) {
+  char speed[48];
+  snprintf(speed, sizeof(speed), "--led-slowdown-gpio=%d", slowdown);
+  char program[] = "pitwall";
+  char privileges[] = "--led-no-drop-privs";
+  char *args[] = {program, speed, privileges, NULL};
+  return led_matrix_create_from_options_const_argv(opts, 3, args);
+}
 */
 import "C"
 
@@ -51,13 +63,11 @@ func NewMatrix(cfg MatrixConfig) (*Matrix, error) {
 	opts.brightness = C.int(cfg.Brightness)
 	opts.hardware_mapping = hwm
 	opts.pixel_mapper_config = pmc
-	opts.gpio_slowdown = C.int(cfg.GpioSlowdown)
-	opts.no_drop_privs = 1
 	if cfg.DisableHardwarePulsing {
-		opts.disable_hardware_pulsing = 1
+		opts.disable_hardware_pulsing = C.bool(true)
 	}
 
-	m := C.led_matrix_create_from_options(&opts, nil, nil)
+	m := C.pitwall_create(&opts, C.int(cfg.GpioSlowdown))
 	if m == nil {
 		return nil, fmt.Errorf("led_matrix_create_from_options returned nil — check hardware and root")
 	}

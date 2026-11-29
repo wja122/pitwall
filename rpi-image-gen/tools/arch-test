@@ -1,0 +1,37 @@
+#!/bin/sh
+# Minimal arm64 subset of Debian's arch-test for rpi-image-gen on Arch hosts.
+# mmdebstrap invokes this once with emulation available and once with -n, which
+# asks whether execution is native. The executable probe is statically linked,
+# so success means the kernel/binfmt route can execute arm64 machine code.
+set -eu
+
+if [ "${1:-}" = "--version" ]; then
+    printf '%s\n' 'pitwall arch-test compatibility helper'
+    exit 0
+fi
+
+native=no
+if [ "${1:-}" = "-n" ]; then
+    native=yes
+    shift
+fi
+
+arch=${1:-}
+if [ "$arch" != "arm64" ]; then
+    printf '%s: not supported on this machine/kernel\n' "$arch"
+    exit 1
+fi
+
+if [ "$native" = yes ] && [ "$(uname -m)" != "aarch64" ]; then
+    printf 'arm64: not supported on this machine/kernel\n'
+    exit 1
+fi
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if "$root/arch-test-arm64" >/dev/null 2>&1; then
+    printf 'arm64: ok\n'
+    exit 0
+fi
+
+printf 'arm64: not supported on this machine/kernel\n'
+exit 1

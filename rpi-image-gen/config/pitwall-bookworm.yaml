@@ -1,0 +1,23 @@
+# Raspberry Pi 4, 64-bit Debian 12 / Bookworm, no desktop.
+#
+# This is a native rpi-image-gen configuration. The custom base pulls in the
+# Bookworm/Pi/systemd essentials without the default minbase SSH server or a
+# login user. SSH is added explicitly below for device administration.
+device:
+  layer: rpi4
+  user1: pitwall
+  # "lightsout" as a SHA-512 crypt hash. This bypasses the image generator's
+  # plaintext complexity policy while keeping the requested initial password.
+  user1passhash: '$6$pitwall-setup$BNmf0MiCsgZWdgWRsfERsSKzpPEEOePPLmTQo2FwB6jAAfjolhxLUJ1VNPfNuI04VFyR11Ee3H1lZgGE7WlG11'
+  user1sudo: passwd
+
+image:
+  layer: image-rpios
+  name: pitwall-bookworm-arm64
+  boot_part_size: 256M
+  root_part_size: 2G
+
+layer:
+  base: pitwall-bookworm-base
+  ssh: openssh-server
+  pitwall: pitwall-embedded

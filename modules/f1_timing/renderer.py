@@ -110,7 +110,9 @@ class F1TimingRenderer:
         draw_text(canvas, F35, 2, 2, 160, 160, 160, state.circuit)
         sess_w = text_width(F35, state.session_name)
         draw_text(canvas, F35, WIDTH - sess_w - 2, 2, 120, 120, 120, state.session_name)
-        if state.total_laps > 0:
+        # Practice, qualifying, and shootout sessions are timed even if the
+        # feed includes a non-zero TotalLaps. Their clock comes from F1MV.
+        if state.session_type in {'Race', 'Sprint'} and state.total_laps > 0:
             lap_str = f"LAP {state.current_lap} / {state.total_laps}"
             draw_text_centered(canvas, F35, WIDTH // 2, 9, 140, 140, 140, lap_str)
         else:

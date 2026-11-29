@@ -1,5 +1,26 @@
 # Pitwall: Python → Go Port Plan
 
+## Implementation status — September 26, 2026
+
+Phase 1 has a root Go module, diagnostic executable, corrected CGo wrapper,
+isolated native/ARM64 library build targets, typed config loading, a render loop,
+thread-safe preview snapshots, brightness/power/FPS controls, and shutdown tests.
+The user confirmed the phase 1 browser test passed.
+
+Phase 2 adds the module contract/registry, clock with cancellable weather fetching,
+timezone support, atomic configuration persistence, and the existing dashboard
+and setup wizard served by Go. Shared templates and CSS retain their design.
+The original API routes needed by these pages are implemented. The LED preview
+also retains circular emitters and glow. Other application modules, notifications,
+E-ink, provisioning, and production cutover remain future work.
+
+Software and host-native hardware builds pass. ARM64 cross-compilation and Pi
+acceptance checks are still pending. See [Go runtime instructions](docs/go-runtime.md).
+
+The remainder of this document is the original roadmap, not a completion report.
+The default executable now runs the clock; `-diagnostic` retains the phase 1
+renderer and controls. Only implemented modules appear in the Go module list.
+
 ## Context
 
 Both stated problems share the same root cause: **Python's GIL**.

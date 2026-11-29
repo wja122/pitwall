@@ -11,10 +11,15 @@ wheels/
 
 # Sensitive config
 config.json
+go-config.json
 
 # RPI image build scripts (not yet public)
 rpi-image/
+rpi-image-gen/artifacts/
+rpi-image-gen/work/
+rpi-image-gen/bin/
+startup/pitwall-splash
 CLAUDE.md
 HARDWARE.md
 .claude
-
+/AGENTS.md

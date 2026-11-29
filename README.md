@@ -1,5 +1,15 @@
 # Pitwall
 
+The Go port now runs the clock module through the existing dashboard and setup
+wizard. First-boot network setup is a separate Go executable (`pitwall-setup`)
+with a Gin captive portal, LED QR code, and BlueZ BLE service. Deploy it on a
+known-good official Raspberry Pi OS Lite base with the
+[Pi OS Lite installer](docs/rpios-lite-installer.md). The experimental custom
+image definition remains in [rpi-image-gen](rpi-image-gen/README.md).
+After provisioning, a paired iPhone can control the display in BLE range using
+the [Bluetooth LE control service](docs/ble-control.md), without joining the
+Pi's Wi-Fi network.
+
 Modular LED matrix display system for Raspberry Pi 4. Drives a 128×192 RGB LED matrix (6× WatangTech 64×64 panels in a 2×3 grid) and exposes a Flask web interface for control. An E-ink display (Heltec Vision Master E213) shows status info over USB serial.
 
 ---
@@ -46,7 +56,6 @@ cp config.example.json config.json
 - NFL scores (`modules/nfl/`)
 - Full web UI (`web/`)
 - E-ink serial push (`eink/`)
-- Provisioning / AP mode (`provisioning/`)
 - MultiViewer auto-switch watcher
 
 ---

@@ -1,0 +1,13 @@
+
+   ____  ________ __       _____    __    __
+  / __ \/  _/_  // /______/ /   |  / /   / /
+ / /_/ // /  / // __/ ___/ / /| | / /   / /
+/ ____// / _/ // /_/ /__/ / ___ |/ /___/ /___/
+/_/   /___//___/\__/\___/_/  |_/_____/_____/
+
+                 LIGHTS OUT. SYSTEM ONLINE.
+
+Pitwall runs the LED matrix, setup hotspot, and dashboard as systemd services.
+Your shell prints their current state below. Use `systemctl --no-pager status`
+for detail, and change this factory password before deployment.
+

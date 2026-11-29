@@ -44,7 +44,7 @@ func NewMatrix(_ MatrixConfig) (*Matrix, error) {
 	}
 	go m.servePreview()
 	fmt.Printf("\n  pitwall-splash stub — open preview at http://localhost:7475/\n")
-	fmt.Printf("  POST http://localhost:7474/handoff  to trigger handoff\n\n")
+	fmt.Printf("  Ctrl-C to end the splash preview\n\n")
 	return m, nil
 }
 
@@ -178,7 +178,7 @@ img {
 <img src="/stream" width="%d" height="%d" alt="pitwall-splash live preview">
 <div class="hint">
   stub mode &mdash; 128&times;192 @ 4&times; scale<br>
-  <code>curl -X POST http://localhost:7474/handoff</code> &nbsp;to trigger handoff
+  systemd owns the production handoff
 </div>
 </body>
 </html>`

@@ -4,7 +4,7 @@
   "show_setup_qr": false,
   "wifi_ssid": "",
   "wifi_password": "",
-  "active_module": "clock",
+  "active_module": "home",
   "brightness": 75,
   "gpio_slowdown": 4,
   "eink_port": "/dev/ttyACM0",
@@ -20,7 +20,8 @@
       "fps": 1
     },
     "f1_timing": {
-      "fps": 25
+      "fps": 25,
+      "interval_cycle_seconds": 10
     },
     "f1_countdown": {
       "fps": 1
@@ -42,6 +43,15 @@
     "nfl": {
       "team": "CHI",
       "fps": 25
+    },
+    "sports_scoreboard": {
+      "league": "nfl",
+      "team": "",
+      "fps": 1
+    },
+    "sports_slate": {
+      "fps": 1
     }
-  }
+  },
+  "balldontlie_api_key": ""
 }

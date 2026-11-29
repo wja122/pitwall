@@ -1,0 +1,51 @@
+# METABEGIN
+# X-Env-Layer-Name: pitwall-embedded
+# X-Env-Layer-Desc: Minimal Pitwall runtime, early matrix splash, and provisioning services
+# X-Env-Layer-Category: application
+# X-Env-Layer-Version: 0.0.5
+# METAEND
+---
+# Artifacts are deliberately built on the native arm64 image-build host, not
+# inside the target rootfs. That keeps compiler packages out of the image.
+mmdebstrap:
+  # A config-file `packages:` section only creates IGconf variables; package
+  # installation must be declared in a layer for bdebstrap/mmdebstrap to use
+  # it.  Keeping these here ensures nmcli and the AP daemons are actually in
+  # the image rather than leaving the setup service to fail at first boot.
+  packages:
+    - libstdc++6
+    - network-manager
+    - bluez
+    - hostapd
+    - dnsmasq
+    - iw
+  customize-hooks:
+    - |
+      # SRCROOT is supplied by rpi-image-gen to hooks. DIRECTORY is a layer
+      # metadata placeholder only; using it here expands to an empty shell
+      # variable and silently produced service links with no binaries.
+      set -eu
+      install -D -m 0755 "$SRCROOT/artifacts/opt/pitwall/pitwall" "$1/opt/pitwall/pitwall"
+      install -D -m 0755 "$SRCROOT/artifacts/opt/pitwall/pitwall-setup" "$1/opt/pitwall/pitwall-setup"
+      install -D -m 0755 "$SRCROOT/artifacts/usr/local/sbin/pitwall-splash" "$1/usr/local/sbin/pitwall-splash"
+      install -D -m 0600 "$SRCROOT/../config.example.json" "$1/etc/pitwall/config.json"
+      install -D -m 0644 "$SRCROOT/../config.example.json" "$1/opt/pitwall/config.example.json"
+      install -D -m 0644 "$SRCROOT/../systemd/pitwall-splash.service" "$1/etc/systemd/system/pitwall-splash.service"
+      install -D -m 0644 "$SRCROOT/../systemd/pitwall-setup.service" "$1/etc/systemd/system/pitwall-setup.service"
+      install -D -m 0644 "$SRCROOT/../systemd/pitwall.service" "$1/etc/systemd/system/pitwall.service"
+      install -D -m 0644 "$SRCROOT/assets/motd/pitwall.motd" "$1/etc/motd"
+      install -D -m 0755 "$SRCROOT/assets/motd/20-pitwall-status.sh" "$1/etc/profile.d/20-pitwall-status.sh"
+      # systemd-net-min owns wired DHCP on eth0.  NetworkManager owns wlan0
+      # for setup mode, so it must be installed and enabled explicitly.
+      install -d -m 0755 "$1/etc/NetworkManager/conf.d"
+      printf '%s\n' '[keyfile]' 'unmanaged-devices=interface-name:eth0;interface-name:end0' > "$1/etc/NetworkManager/conf.d/10-pitwall-wifi-only.conf"
+      # systemd-net-min supplies DHCP for eth0. Some Pi firmware/udev
+      # combinations call the same wired controller end0; give it identical
+      # networkd ownership instead of leaving it unmanaged by both daemons.
+      install -d -m 0755 "$1/etc/systemd/network"
+      printf '%s\n' '[Match]' 'Name=end0' '' '[Network]' 'DHCP=yes' > "$1/etc/systemd/network/02-end0.network"
+      "$BDEBSTRAP_HOOKS/enable-units" "$1" NetworkManager
+      install -d -m 0755 "$1/etc/systemd/system/sysinit.target.wants"
+      install -d -m 0755 "$1/etc/systemd/system/multi-user.target.wants"
+      ln -sf ../pitwall-splash.service "$1/etc/systemd/system/sysinit.target.wants/pitwall-splash.service"
+      ln -sf ../pitwall-setup.service "$1/etc/systemd/system/multi-user.target.wants/pitwall-setup.service"

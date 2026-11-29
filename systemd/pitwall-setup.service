@@ -1,0 +1,22 @@
+[Unit]
+Description=Pitwall first-boot Wi-Fi and BLE setup
+# The static splash owns the matrix from sysinit. Starting this service stops
+# it first, then setup may claim the panel after NetworkManager and BlueZ are
+# ready.  Do not pull in wlan0.device: a missing/late Wi-Fi device otherwise
+# holds the multi-user boot transaction and also prevents wired-only recovery.
+Wants=NetworkManager.service bluetooth.service
+After=pitwall-splash.service NetworkManager.service bluetooth.service
+Before=pitwall.service
+OnSuccess=pitwall.service
+Conflicts=pitwall-splash.service
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/pitwall
+ExecStart=/opt/pitwall/pitwall-setup -config /etc/pitwall/config.json -config-fallback /opt/pitwall/config.example.json
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

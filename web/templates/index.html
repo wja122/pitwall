@@ -30,15 +30,12 @@
   <!-- ── Layout grid ──────────────────────────────────────────────────── -->
   <div class="layout" id="layout">
 
-    <!-- Sidebar nav -->
-    <nav class="sidebar">
+    <nav class="sidebar" aria-label="Main navigation">
       <ul class="nav-list">
         <li class="nav-item active" data-section="overview">OVERVIEW</li>
-        <li class="nav-item"        data-section="modules" >MODULES</li>
-        <li class="nav-item"        data-section="module-settings">MOD SETTINGS</li>
-        <li class="nav-item"        data-section="config"  >CONFIG</li>
-        <li class="nav-item"        data-section="network" >NETWORK</li>
-        <li class="nav-item"        data-section="install" >INSTALL</li>
+        <li class="nav-item" data-section="display">DISPLAY</li>
+        <li class="nav-item" data-section="automations">AUTOMATIONS</li>
+        <li class="nav-item" data-section="device">DEVICE</li>
       </ul>
     </nav>
 
@@ -47,23 +44,19 @@
 
       <!-- Overview ─────────────────────────────────────────────────── -->
       <section id="section-overview" class="section active">
-        <div class="section-header">OVERVIEW</div>
+        <div class="page-heading"><div><div class="eyebrow">CONTROL CENTER</div><h1>Overview</h1><p>Live status for your Pitwall display.</p></div><button class="btn-save" id="overview-display-btn">MANAGE DISPLAY</button></div>
+        <div class="automation-summary" id="automation-summary"></div>
+        <div class="section-header">SYSTEM</div>
         <div class="stats-grid" id="stats-grid">
           <div class="stat-card"><div class="stat-label">LOADING</div><div class="stat-value dim">—</div></div>
         </div>
-        <div class="section-header mt">DEBUG — WEATHER ALERTS</div>
-        <div id="debug-tools"></div>
       </section>
 
-      <!-- Modules ──────────────────────────────────────────────────── -->
-      <section id="section-modules" class="section">
-        <div class="section-header">MODULES</div>
+      <section id="section-display" class="section">
+        <div class="page-heading"><div><div class="eyebrow">SCREEN CONTROL</div><h1>Display</h1><p>Select a mode or adjust its settings.</p></div></div>
+        <div class="section-header">DISPLAY MODES</div>
         <div class="module-grid" id="module-grid"></div>
-      </section>
-
-      <!-- Module settings ──────────────────────────────────────────── -->
-      <section id="section-module-settings" class="section">
-        <div class="section-header">MODULE SETTINGS</div>
+        <div class="section-header mt">MODE SETTINGS</div>
         <div class="form-group" style="max-width:480px; margin-bottom:20px">
           <label class="form-label">SELECT MODULE</label>
           <select id="mod-cfg-select" class="form-select"></select>
@@ -71,36 +64,26 @@
         <div id="mod-cfg-form"></div>
       </section>
 
-      <!-- Global config ────────────────────────────────────────────── -->
-      <section id="section-config" class="section">
-        <div class="section-header">GLOBAL CONFIG</div>
+      <section id="section-automations" class="section">
+        <div class="page-heading"><div><div class="eyebrow">DISPLAY LOGIC</div><h1>Automations</h1><p>Choose what Pitwall shows and when.</p></div><button class="btn-save accent-btn" id="new-rule-btn">+ NEW RULE</button></div>
+        <div class="automation-summary" id="automation-detail"></div>
+        <div class="automation-toolbar"><label class="form-toggle"><input id="automations-enabled" type="checkbox"><span class="form-toggle-lbl">Enable automations</span></label><button class="btn-save" id="f1-preset-btn">ADD F1 WEEKEND PRESET</button></div>
+        <div id="automation-error" class="form-error" role="alert"></div>
+        <div id="rule-editor" class="rule-editor" hidden></div>
+        <div class="section-header">RULES <span id="rule-count"></span></div>
+        <div id="rules-list" class="rules-list"></div>
+      </section>
+
+      <section id="section-device" class="section">
+        <div class="page-heading"><div><div class="eyebrow">PITWALL DEVICE</div><h1>Device</h1><p>Connection and global settings.</p></div></div>
+        <div class="section-header">GLOBAL SETTINGS</div>
         <div id="global-config-form"></div>
+        <div class="section-header mt">NETWORK</div>
+        <div id="network-info"></div>
         <div style="margin-top:24px; padding-top:20px; border-top:1px solid #1e1e1e;">
           <a href="/setup" style="font-size:12px; color:#888; text-decoration:none; letter-spacing:.5px;">
             ↗ Re-run setup wizard
           </a>
-        </div>
-      </section>
-
-      <!-- Network ──────────────────────────────────────────────────── -->
-      <section id="section-network" class="section">
-        <div class="section-header">NETWORK</div>
-        <div id="network-info"></div>
-      </section>
-
-      <!-- Install ──────────────────────────────────────────────────── -->
-      <section id="section-install" class="section">
-        <div class="section-header">MODULE INSTALLATION</div>
-        <div class="placeholder-card">
-          <div class="placeholder-label">COMING SOON</div>
-          <div class="placeholder-desc">
-            Drop a new module folder into <code>modules/</code> and register it
-            with <code>@register</code> — no restart required once hot-reload is
-            implemented here.
-          </div>
-          <div class="placeholder-desc" style="margin-top:8px">
-            See <code>modules/base.py</code> for the module contract.
-          </div>
         </div>
       </section>
 
